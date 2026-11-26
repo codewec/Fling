@@ -8,6 +8,7 @@
   import ImageIcon from '@lucide/svelte/icons/image'
   import InboxIcon from '@lucide/svelte/icons/inbox'
   import { api, formatSize, shareFileUrl, type Message } from '$lib/api'
+  import { linkifyText } from '$lib/linkify'
   import { onMount } from 'svelte'
 
   let { messageId }: { messageId: string } = $props()
@@ -32,6 +33,9 @@
   })
 
   let fileText = $state<string | null>(null)
+  let textSegments = $derived(
+    message?.kind === 'text' ? linkifyText(message.content ?? '') : [],
+  )
   $effect(() => {
     if (message?.kind !== 'file' || !isText) return
     let cancelled = false
@@ -73,7 +77,20 @@
           {#if message.sender}
             <div class="mb-0.5 text-xs font-medium opacity-70">{message.sender}</div>
           {/if}
-          <div class="text-sm whitespace-pre-wrap break-words">{message.content}</div>
+          <div class="text-sm whitespace-pre-wrap break-words">
+            {#each textSegments as segment}
+              {#if segment.type === 'link'}
+                <a
+                  href={segment.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-primary underline underline-offset-2 hover:text-primary/80"
+                >{segment.text}</a>
+              {:else}
+                {segment.text}
+              {/if}
+            {/each}
+          </div>
         </Bubble.Content>
       </Bubble.Root>
     {:else}

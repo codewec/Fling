@@ -1,6 +1,7 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner'
   import { formatSize, formatTime, fileUrl, type Message } from '$lib/api'
+  import { linkifyText } from '$lib/linkify'
   import { cn } from '$lib/utils.js'
   import { Button } from '$lib/components/ui/button'
   import * as Dialog from '$lib/components/ui/dialog'
@@ -86,6 +87,8 @@
     navigator.clipboard.writeText(message.content)
     toast.success('Copied')
   }
+
+  let textSegments = $derived(message.kind === 'text' ? linkifyText(message.content ?? '') : [])
 </script>
 
 <MessageUI.Root>
@@ -93,7 +96,20 @@
     {#if message.kind === 'text'}
       <Bubble.Root variant="secondary" class={highlighted ? 'bubble-flash' : ''}>
         <Bubble.Content class="rounded-2xl rounded-bl-md px-3.5 py-2">
-          <div class="text-sm whitespace-pre-wrap break-words">{message.content}</div>
+          <div class="text-sm whitespace-pre-wrap break-words">
+            {#each textSegments as segment}
+              {#if segment.type === 'link'}
+                <a
+                  href={segment.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-primary underline underline-offset-2 hover:text-primary/80"
+                >{segment.text}</a>
+              {:else}
+                {segment.text}
+              {/if}
+            {/each}
+          </div>
         </Bubble.Content>
       </Bubble.Root>
     {:else if message.kind === 'file'}
