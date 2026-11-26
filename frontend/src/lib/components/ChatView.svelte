@@ -31,6 +31,7 @@
   let deleteTarget = $state<Message | null>(null)
   let deleting = $state(false)
   let text = $state('')
+  let editing = $state<Message | null>(null)
   let sender = $state(getSender())
   let senderDraft = $state(getSender())
   let senderOpen = $state(false)
@@ -116,9 +117,17 @@
     if (!content || sending) return
     sending = true
     try {
-      const msg = await api.sendMessage(bucketId, content, sender)
-      text = ''
-      messages = [...messages, msg]
+      if (editing) {
+        const updated = await api.editMessage(editing.id, content)
+        messages = messages.map((m) => (m.id === updated.id ? { ...m, content: updated.content } : m))
+        pinnedMessages = pinnedMessages.map((m) => (m.id === updated.id ? { ...m, content: updated.content } : m))
+        editing = null
+        text = ''
+      } else {
+        const msg = await api.sendMessage(bucketId, content, sender)
+        text = ''
+        messages = [...messages, msg]
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
         needsPin = true
@@ -128,6 +137,16 @@
     } finally {
       sending = false
     }
+  }
+
+  function startEdit(message: Message) {
+    editing = message
+    text = message.content ?? ''
+  }
+
+  function cancelEdit() {
+    editing = null
+    text = ''
   }
 
   async function uploadFiles(files: Iterable<File>) {
@@ -207,6 +226,7 @@
     // reset per-bucket state when navigating
     bucketId
     text = ''
+    editing = null
     loadAll()
   })
 </script>
@@ -273,7 +293,7 @@
           {:else}
             {#each messages as message (message.id)}
               <MessageScroller.Item messageId={message.id}>
-                <MessageBubble {message} highlighted={message.id === highlightedId} onTogglePin={togglePin} onDelete={(m) => (deleteTarget = m)} />
+                <MessageBubble {message} highlighted={message.id === highlightedId} onTogglePin={togglePin} onDelete={(m) => (deleteTarget = m)} onEdit={startEdit} />
               </MessageScroller.Item>
             {/each}
           {/if}
@@ -304,10 +324,27 @@
       }}
     >
       <InputGroup.Root>
+        {#if editing}
+          <InputGroup.Addon align="block-start" class="pb-0 text-xs text-muted-foreground">
+            Editing message
+            <button
+              type="button"
+              class="ml-1 underline underline-offset-2 hover:text-foreground"
+              onclick={cancelEdit}
+            >Cancel</button>
+          </InputGroup.Addon>
+        {/if}
         <InputGroup.Textarea
           bind:value={text}
-          onkeydown={onComposerKeydown}
-          placeholder="Message…"
+          onkeydown={(e) => {
+            if (e.key === 'Escape' && editing) {
+              e.preventDefault()
+              cancelEdit()
+            } else {
+              onComposerKeydown(e)
+            }
+          }}
+          placeholder={editing ? 'Edit message…' : 'Message…'}
           aria-label="Message"
           class="min-h-12"
           rows={1}

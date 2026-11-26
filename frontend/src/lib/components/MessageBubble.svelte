@@ -15,6 +15,7 @@
   import PinIcon from '@lucide/svelte/icons/pin'
   import PinOffIcon from '@lucide/svelte/icons/pin-off'
   import TrashIcon from '@lucide/svelte/icons/trash-2'
+  import PencilIcon from '@lucide/svelte/icons/pencil'
   import CopyIcon from '@lucide/svelte/icons/copy'
   import ShareIcon from '@lucide/svelte/icons/share-2'
   import ShareDialog from './ShareDialog.svelte'
@@ -24,11 +25,13 @@
     highlighted = false,
     onTogglePin,
     onDelete,
+    onEdit,
   }: {
     message: Message
     highlighted?: boolean
     onTogglePin: (message: Message) => void
     onDelete: (message: Message) => void
+    onEdit?: (message: Message) => void
   } = $props()
 
   // HEIC/HEIF can hardly be rendered by browsers — treat them as regular files
@@ -177,6 +180,9 @@
     {/if}
     <div class="flex items-center gap-0.5 px-1 text-muted-foreground">
       {#if message.kind === 'text'}
+        <Button size="icon" variant="ghost" class="size-6" onclick={() => onEdit?.(message)} aria-label="Edit">
+          <PencilIcon class="size-3.5" />
+        </Button>
         <Button size="icon" variant="ghost" class="size-6" onclick={copyText} aria-label="Copy">
           <CopyIcon class="size-3.5" />
         </Button>

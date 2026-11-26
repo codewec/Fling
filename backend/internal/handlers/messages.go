@@ -129,6 +129,56 @@ func (s *Server) PinMessage(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+type editMessageRequest struct {
+	Content string `json:"content"`
+}
+
+func (s *Server) EditMessage(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	m, err := s.Store.GetMessage(id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	if m == nil {
+		writeError(w, http.StatusNotFound, "message not found")
+		return
+	}
+	if m.Kind != "text" {
+		writeError(w, http.StatusBadRequest, "only text messages can be edited")
+		return
+	}
+	b := s.bucketOr404(w, r, m.BucketID)
+	if b == nil {
+		return
+	}
+	if !s.requireAccess(w, r, b) {
+		return
+	}
+	if !s.requireUnlocked(w, r, b) {
+		return
+	}
+	var req editMessageRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	content := strings.TrimSpace(req.Content)
+	if content == "" {
+		writeError(w, http.StatusBadRequest, "content is required")
+		return
+	}
+	if len(content) > maxTextMessageLen {
+		writeError(w, http.StatusBadRequest, "message is too long")
+		return
+	}
+	updated, err := s.Store.UpdateMessageContent(id, content)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	writeJSON(w, http.StatusOK, toMessageJSON(updated))
+}
+
 func (s *Server) DeleteMessage(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	m, err := s.Store.GetMessage(id)

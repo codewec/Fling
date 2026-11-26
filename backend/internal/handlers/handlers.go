@@ -40,6 +40,7 @@ func (s *Server) Routes(r chi.Router) {
 	r.Post("/buckets/{id}/files", s.UploadFile)
 
 	r.Post("/messages/{id}/pin", s.PinMessage)
+	r.Patch("/messages/{id}", s.EditMessage)
 	r.Delete("/messages/{id}", s.DeleteMessage)
 
 	r.Get("/files/{id}", s.DownloadFile)

@@ -88,6 +88,8 @@ export const api = {
     request<Message>(`/api/buckets/${bucketId}/messages`, jsonBody({ content, sender })),
   pinMessage: (id: string, pinned: boolean) =>
     request<void>(`/api/messages/${id}/pin`, jsonBody({ pinned })),
+  editMessage: (id: string, content: string) =>
+    request<Message>(`/api/messages/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) }),
   deleteMessage: (id: string) => request<void>(`/api/messages/${id}`, { method: 'DELETE' }),
 
   share: (id: string) => request<{ message: Message }>(`/api/share/${id}`),

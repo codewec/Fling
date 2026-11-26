@@ -370,6 +370,27 @@ func (s *Store) SetMessagePinned(id string, pinned bool) error {
 	return ensureAffected(res)
 }
 
+// UpdateMessageContent replaces the content of a text message, returning the
+// new state.
+func (s *Store) UpdateMessageContent(id string, content string) (*Message, error) {
+	m, err := s.GetMessage(id)
+	if err != nil {
+		return nil, err
+	}
+	if m == nil {
+		return nil, nil
+	}
+	res, err := s.db.Exec(`UPDATE messages SET content = ? WHERE id = ?`, content, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := ensureAffected(res); err != nil {
+		return nil, err
+	}
+	m.Content = content
+	return m, nil
+}
+
 // DeleteMessage removes a message row and returns its storage key (if any)
 // so the caller can clean up the file content.
 func (s *Store) DeleteMessage(id string) (storageKey string, err error) {
